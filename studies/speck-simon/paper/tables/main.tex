@@ -1,0 +1,26 @@
+\begin{table}[t]
+  \centering
+  \small
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}lrrr@{}}
+    \toprule
+    Model & Params (HW) & HW labels & ID labels \\
+    \midrule
+    \multicolumn{4}{@{}l}{\textit{SPECK32/64}} \\
+    CPA (HW) & -- & \multicolumn{2}{c}{950$^{2}$} \\
+    MLP & 295k & 262$\pm$23 & 600$\pm$56$^{1}$ \\
+    CNN & 1345k & 357$\pm$43 & 1003$\pm$61$^{6}$ \\
+    Zaid-CNN & 86k & 292$\pm$40 & \textbf{177$\pm$21} \\
+    GRU & 185k & 616$\pm$33$^{1}$ & 2000$\pm$0$^{24}$ \\
+    \midrule
+    \multicolumn{4}{@{}l}{\textit{SIMON32/64}} \\
+    CPA (HW) & -- & \multicolumn{2}{c}{912$^{2}$} \\
+    MLP & 295k & \textbf{100$\pm$3} & 111$\pm$3 \\
+    CNN & 1345k & 116$\pm$10 & 431$\pm$64 \\
+    Zaid-CNN & 86k & 178$\pm$19 & 108$\pm$11 \\
+    GRU & 185k & 329$\pm$59 & 1772$\pm$95$^{16}$ \\
+    \bottomrule
+  \end{tabular}
+  \caption{Clean traces, 30k profiling traces. $\bar N_{\mathrm{GE}=1}$: attack traces until a key byte stays at rank 1, averaged over the 8 round-key bytes; mean $\pm$ std over 3 training seeds. Superscript: number of the 24 byte attacks (8 bytes $\times$ 3 seeds) not recovered within 2{,}000 traces (counted as 2{,}000). CPA has no training seed: one run, superscript out of 8 bytes.}
+  \label{tab:main}
+\end{table}

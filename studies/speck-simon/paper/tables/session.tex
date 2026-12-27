@@ -1,0 +1,28 @@
+\begin{table*}[t]
+  \centering
+  \small
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}lrrrr@{}}
+    \toprule
+    Profiling set & \multicolumn{2}{c}{MLP} & \multicolumn{2}{c}{CNN} \\ \cmidrule(lr){2-3}\cmidrule(l){4-5} & attack S1 & attack S2 & attack S1 & attack S2 \\
+    \midrule
+    \multicolumn{5}{@{}l}{\textit{SPECK32/64}} \\
+    S1 30k & 262$\pm$23 & 2000$\pm$0$^{24}$ & 340$\pm$37 & 2000$\pm$0$^{24}$ \\
+    S2 30k & 2000$\pm$0$^{24}$ & 205$\pm$8 & 2000$\pm$0$^{24}$ & 407$\pm$109 \\
+    S2 100k & 1961$\pm$68$^{23}$ & 182$\pm$14 & 1998$\pm$3$^{23}$ & 189$\pm$17 \\
+    S1 15k + S2 15k & 271$\pm$20 & 499$\pm$27 & 285$\pm$33 & 419$\pm$27 \\
+    S1 30k + S2 30k & 287$\pm$8 & 228$\pm$6 & 272$\pm$48 & 252$\pm$22 \\
+    S1 30k + S2 100k & 323$\pm$42 & 178$\pm$6 & 301$\pm$23 & 205$\pm$8 \\
+    \midrule
+    \multicolumn{5}{@{}l}{\textit{SIMON32/64}} \\
+    S1 30k & 100$\pm$3 & 2000$\pm$0$^{24}$ & 118$\pm$12 & 2000$\pm$0$^{24}$ \\
+    S2 30k & 2000$\pm$0$^{24}$ & 118$\pm$6 & 2000$\pm$0$^{24}$ & 162$\pm$8 \\
+    S2 100k & 2000$\pm$0$^{24}$ & 101$\pm$18 & 2000$\pm$0$^{24}$ & 94$\pm$13 \\
+    S1 15k + S2 15k & 124$\pm$6 & 162$\pm$16 & 143$\pm$19 & 138$\pm$12 \\
+    S1 30k + S2 30k & 99$\pm$1 & 124$\pm$3 & 107$\pm$12 & 122$\pm$19 \\
+    S1 30k + S2 100k & 200$\pm$41 & 125$\pm$6 & 124$\pm$33 & 93$\pm$11 \\
+    \bottomrule
+  \end{tabular}
+  \caption{Cross-session portability on the same Cortex-M0. Sessions S1 and S2 were captured 9 days apart; the Nano re-draws its ADC/target clock phase at every power-up. $\bar N_{\mathrm{GE}=1}$, mean $\pm$ std over 3 seeds, HW labels; superscript as in Table~\ref{tab:main}.}
+  \label{tab:session}
+\end{table*}

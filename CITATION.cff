@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+message: If you use this work, please cite it as below.
+title: "Deep Learning for Physical Side-Channel Cryptanalysis of SPECK and SIMON on Embedded IoT Microcontrollers"
+type: software
+authors:
+  - family-names: Reisch
+    given-names: Daniel
+    email: daniel@djreisch.com
+repository-code: https://github.com/djreisch/sca-portability

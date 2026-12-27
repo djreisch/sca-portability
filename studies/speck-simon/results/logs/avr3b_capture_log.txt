@@ -1,0 +1,16 @@
+scope: CWNano samples = 1000 clk = 7500000.0 adc_clk = 7500000.0
+2000/10000  112 traces/s  rejects=0
+4000/10000  113 traces/s  rejects=0
+6000/10000  113 traces/s  rejects=0
+8000/10000  113 traces/s  rejects=0
+10000/10000  113 traces/s  rejects=0
+captured (10000, 1000), rejects=0, mean=0.2833 std=0.1498, min=-0.223 max=0.496, trig_count=n/a
+saved speck_avr3b_attack.npz
+scope: CWNano samples = 1000 clk = 7500000.0 adc_clk = 7500000.0
+2000/10000  109 traces/s  rejects=0
+4000/10000  111 traces/s  rejects=0
+6000/10000  112 traces/s  rejects=0
+8000/10000  111 traces/s  rejects=0
+10000/10000  109 traces/s  rejects=0
+captured (10000, 1000), rejects=0, mean=0.2872 std=0.1515, min=-0.203 max=0.496, trig_count=n/a
+saved simon_avr3b_attack.npz

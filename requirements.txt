@@ -1,0 +1,7 @@
+# The study used torch 2.14, numpy 1.26 and matplotlib 3.11. For GPU training install a CUDA build of torch first.
+torch>=2.4
+numpy>=1.26
+matplotlib>=3.8
+# only needed to capture traces or flash hardware (6.0.0 was used)
+chipwhisperer>=6.0
+pyserial>=3.5

@@ -1,0 +1,7 @@
+* text=auto
+*.sh text eol=lf
+*.hex text eol=lf
+*.pdf binary
+*.png binary
+*.jpg binary
+studies/speck-simon/results/*.json linguist-generated

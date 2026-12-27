@@ -1,0 +1,30 @@
+# large artefacts, kept out of git (see README)
+/data/
+/checkpoints/
+/local/
+*.npz
+*.npy
+*.pt
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# local logs and editor files
+/avr_flash_log.txt
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# LaTeX build files
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.synctex.gz

@@ -1,0 +1,36 @@
+try 0: corr 0.55651  gain 0.121  mean -0.241
+try 1: corr 0.98955  gain 0.992  mean 0.217
+try 2: corr 0.99431  gain 0.849  mean 0.260
+try 3: corr 0.38788  gain 0.107  mean -0.110
+try 4: corr 0.92147  gain 0.451  mean 0.417
+try 5: corr 0.51806  gain 0.113  mean -0.300
+try 6: corr 0.52843  gain 0.120  mean -0.240
+try 7: corr 0.95922  gain 0.603  mean -0.093
+try 8: corr 0.91353  gain 0.464  mean -0.184
+try 9: corr 0.95861  gain 0.602  mean -0.093
+try 10: corr 0.97750  gain 0.819  mean 0.314
+try 11: corr 0.58291  gain 0.146  mean -0.332
+try 12: corr 0.99440  gain 0.845  mean 0.259
+try 13: corr 0.83550  gain 0.333  mean -0.255
+try 14: corr 0.54119  gain 0.116  mean -0.336
+try 15: corr 0.99049  gain 1.001  mean 0.218
+try 16: corr 0.98956  gain 1.009  mean 0.141
+try 17: corr 0.95893  gain 0.598  mean -0.093
+try 18: corr 0.30750  gain 0.096  mean -0.012
+try 19: corr 0.31041  gain 0.095  mean -0.012
+try 20: corr -0.02442  gain -0.020  mean -0.012
+try 21: corr 0.51998  gain 0.114  mean -0.300
+try 22: corr 0.93679  gain 0.562  mean 0.392
+try 23: corr 0.54565  gain 0.113  mean -0.334
+try 24: corr 0.94202  gain 0.565  mean 0.391
+try 25: corr 0.54049  gain 0.115  mean -0.335
+try 26: corr -0.00398  gain -0.003  mean -0.017
+try 27: corr 0.84378  gain 0.333  mean -0.256
+try 28: corr 0.97725  gain 0.827  mean 0.314
+try 29: corr 0.51399  gain 0.120  mean -0.198
+survey done: best 0.99049 (gain >= 0.95); accepting corr >= 0.98849
+try 30: corr 0.06033  gain 0.031  mean 0.028
+try 31: corr 0.95556  gain 0.572  mean 0.385
+try 32: corr 0.97934  gain 0.815  mean 0.314
+try 33: corr 0.98892  gain 1.027  mean 0.143
+MATCHED

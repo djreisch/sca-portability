@@ -1,0 +1,649 @@
+\documentclass[11pt]{article}
+
+% ACL style files (https://github.com/acl-org/acl-style-files), preprint mode.
+\usepackage[preprint]{acl}
+
+\usepackage{times}
+\usepackage{latexsym}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{amssymb}
+\usepackage{amsmath}
+\usepackage{xcolor}
+
+
+
+
+\title{Deep Learning for Physical Side-Channel Cryptanalysis of SPECK and
+SIMON on Embedded IoT Microcontrollers}
+
+\author{Daniel Reisch \\
+  \texttt{daniel@djreisch.com}}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We study profiled deep-learning side-channel attacks on the lightweight block ciphers SPECK32/64 and
+SIMON32/64 running on a real ARM Cortex-M0 microcontroller. From 300{,}000 verified power traces captured
+across multiple sessions, we train multi-head networks that predict all eight round-key bytes needed to recover the
+64-bit master key. Every configuration is trained with three seeds, and models are selected with a
+key-rank criterion that works on random-key validation data. On clean traces, a small CNN in the style of
+\citet{zaid2020methodology} with 256-class identity labels needs 177$\pm$21 attack traces per SPECK key
+byte, 5.4$\times$ fewer than correlation power analysis (CPA). The larger networks do as well or better with
+Hamming-weight labels, so the best label type depends on model capacity. With random shift augmentation, CNNs are unaffected by up to
+25 samples of trace misalignment, which defeats CPA completely. Under added Gaussian noise, however, CPA
+matches or beats every network on SPECK. Fine-tuning a SPECK-trained CNN halves the SIMON traces needed,
+but a position-independent architecture does not transfer better. A single network trained on both
+ciphers is as good as two separate ones. Our clearest result concerns portability: every model trained on
+one capture session fails on nearly every key byte (573 of 576 attacks) of a second session of the same
+chip, firmware and key.
+The only difference between the sessions is a sub-sample shift of the sampling clock phase. Profiling on
+both sessions removes the failure, and fine-tuning on 500 traces from the new session restores key
+recovery. On thirteen 8-bit ATmega328P chips, profiled models need only 11--22 traces per byte on the
+chip they were profiled on. Between identically configured chips, re-seating a chip costs about as much as
+changing it. The chip taken from an Arduino Uno defeats every model not profiled on it, and ten further
+chips show that its fuse settings are not the cause. With the same 10k-trace budget, single-chip models
+fail on 12--17\% of byte attacks against unseen chips, while models profiled on eight chips attack every
+unseen chip in at most 31 traces. Gradient saliency maps confirm that the networks use the same leakage
+cycles that CPA identifies.
+\end{abstract}
+
+\section{Introduction}
+
+Lightweight block ciphers such as SPECK and SIMON were designed for the resource-constrained
+microcontrollers in IoT devices \citep{beaulieu2013simon,beaulieu2014avr}. An implementation that is
+mathematically sound can still leak its key through physical side channels such as power consumption
+\citep{kocher1999differential}. Profiled deep-learning attacks treat this leakage as supervised
+classification. A network is trained on power traces from a device whose key the attacker controls, and
+its per-trace class probabilities are then combined to rank key hypotheses on the target device
+\citep{maghrebi2016breaking,cagli2017convolutional,benadjila2020ascad}.
+
+Almost all of this literature targets AES. SPECK and SIMON have no S-box: their first key-dependent
+intermediate is the XOR of a known value with the round key, which is a weak, low-variance target
+(Section~\ref{sec:threat}). We apply profiled deep learning to both ciphers on real hardware and ask five questions:
+\textbf{(Q1)} Which architecture and label type work best under a fixed trace budget, once seed variance
+is accounted for?
+\textbf{(Q2)} How robust is each model to noise and misalignment, compared with CPA?
+\textbf{(Q3)} Do learned features transfer from one cipher to the other, and does a single network for
+both ciphers help?
+\textbf{(Q4)} Does a profiled model survive a change of capture session or device?
+\textbf{(Q5)} Do the networks attend to the same leakage as the classical statistic?
+
+We compare five architectures, including a low-parameter CNN and a new position-independent CNN with
+attention pooling, and train every configuration with three seeds. The portability study covers two capture
+sessions on one Cortex-M0 (300{,}000 traces), a cross-device study on three ATmega328P chips (150{,}000
+traces) and its extension to thirteen chips (a further 420{,}000 traces).
+
+\section{Related Work}
+
+\paragraph{Classical side-channel analysis.}
+Differential Power Analysis \citep{kocher1999differential} showed that statistics over many power traces
+reveal key-dependent intermediate values. CPA \citep{brier2004cpa} correlates the measured power with a
+hypothetical leakage model, usually the Hamming weight (HW) of an intermediate, for every key hypothesis.
+Template attacks \citep{chari2002template} introduced the \emph{profiled} setting, in which an adversary
+with a clone device fits a Gaussian leakage model per intermediate value. \citet{biryukov2016cpa} evaluated
+CPA against SIMON, SPECK and six other lightweight ciphers on an 8-bit AVR. They found that the choice of
+attacked operation strongly affects the number of traces needed.
+
+\paragraph{Deep learning for profiled attacks.}
+\citet{maghrebi2016breaking} replaced templates with MLPs, CNNs and LSTMs. \citet{cagli2017convolutional}
+showed that CNNs trained with shift augmentation defeat jitter countermeasures without explicit
+realignment. \citet{benadjila2020ascad} released ASCAD and established the CNN/MLP baselines and the
+\emph{guessing entropy} metric. \citet{kim2019noise} used input noise as a regulariser.
+\citet{zaid2020methodology} showed that CNNs with a few thousand to a hundred thousand parameters, whose
+first layers are matched to the leakage and desynchronization, can outperform much larger ASCAD models.
+\citet{picek2019imbalance} pointed out that accuracy is misleading for SCA because HW labels are
+imbalanced, and \citet{robissout2020online} proposed selecting and stopping models on a key-rank metric
+computed on validation data. \citet{masure2019gradient} used input gradients to locate the leakage a
+network exploits. We use all of these ideas.
+
+\paragraph{Portability.}
+Most published results profile and attack the \emph{same} device. \citet{bhasin2020portability} and
+\citet{das2019xdeepsca} showed that device-to-device variation can severely degrade profiled attacks, and
+that training on several devices mitigates it. We find an even stronger effect \emph{within} a single
+device, caused only by the capture session, and on the AVR we show that re-inserting the same chip can
+cost as much as changing chips.
+
+\paragraph{Neural cryptanalysis of SPECK.}
+\citet{gohr2019improving} trained residual networks to distinguish reduced-round SPECK32/64 ciphertext
+pairs from random data, using black-box input/output data only. Our networks instead learn from the
+physical leakage of an implementation.
+
+\section{Experimental Setup}
+
+\subsection{Hardware, Firmware and Datasets}
+\label{sec:hw}
+A single ChipWhisperer \texttt{simpleserial} firmware implements SPECK32/64 (22 rounds) and SIMON32/64
+(32 rounds) in portable C, with the cipher selected at runtime. It runs on the ChipWhisperer-Nano's
+on-board STM32F030 (ARM Cortex-M0, 7.5\,MHz) \citep{oflynn2014chipwhisperer}. Round keys are expanded when
+the key is loaded, so the trigger window covers exactly one block encryption. The Nano samples
+synchronously with the target clock: one sample per cycle, with an 8-bit ADC. Both ciphers match the
+official test vectors \citep{beaulieu2013simon}. The capture script re-encrypts every block in a Python
+reference model and discards any trace whose ciphertext differs; no trace had to be discarded.
+
+Per cipher and session we capture a \textbf{profiling set} with a fresh random key and plaintext per trace,
+and an \textbf{attack set} of 10{,}000 traces under the fixed secret key \texttt{3a7c51e9d20b8f46}. Each
+trace has 1{,}000 samples, and the attacks use the first 300, which cover rounds 1--4
+(Figure~\ref{fig:leakage}). \textbf{Session 1} (S1, 7~Nov) has 30k profiling traces per cipher;
+\textbf{session 2} (S2, 16~Nov) has 100k. Both sessions use the same board, firmware and secret key. However,
+the Nano draws a random phase between its ADC clock and the target clock every time it powers up. Within a
+session the mean traces of independent subsets correlate at $r>0.9997$; across the two sessions they
+correlate at only $r\approx0.3$--$0.5$, and the leakage peaks move by about one sample. Unless stated
+otherwise, all experiments use S1.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/leakage.pdf}
+  \caption{CPA correlation (true key, HW model) between the S1 traces and the target intermediate of rounds
+  1--4 (maximum over the two bytes of each round). There is one leakage peak per round, about every 18
+  cycles for SPECK and every 25 cycles for SIMON.}
+  \label{fig:leakage}
+\end{figure}
+
+\subsection{Leakage Target}
+\label{sec:threat}
+Let $(x,y)$ be the 16-bit state words entering round $r$ with round key $k_r$. In both ciphers the new
+left word is $x' = u_r \oplus k_r$, where $u_r$ is key-independent given the earlier round keys:
+$u_r = (x \ggg 7) \boxplus y$ for SPECK, and
+$u_r = y \oplus \big((x \lll 1) \wedge (x \lll 8)\big) \oplus (x \lll 2)$ for SIMON. We split $x'$ into
+two bytes $v_{r,b} = u_{r,b}\oplus k_{r,b}$, which gives eight targets for rounds 1--4. Recovering
+$k_0,\dots,k_3$ yields the full 64-bit master key. For SIMON the first four round keys \emph{are} the
+master key. For SPECK we invert the key schedule. The attack proceeds round by round, because $u_r$
+requires $k_0,\dots,k_{r-1}$. The XOR target makes near-miss keys hard to reject: under the HW model a key
+at Hamming distance $d$ from the true key still correlates as $1-d/4$, and the bitwise complement of the
+key gives exactly the negated correlation. A profiled model sees the full class-conditional distribution
+and is less affected.
+
+\subsection{Distinguishers}
+All networks are \emph{multi-head}: a shared trunk followed by eight linear heads, one per target byte.
+Each head predicts either the 256-class identity (ID) of $v_{r,b}$ or its 9-class HW. Inputs are
+standardized per sample using profiling statistics only. We compare five trunks:
+\textbf{MLP} (4$\times$256 units, BatchNorm, ReLU, dropout 0.2);
+\textbf{CNN} in the ASCAD style \citep{benadjila2020ascad} (three Conv($k{=}11$)--BN--ReLU--AvgPool blocks
+with 32/64/128 channels, then FC-256);
+\textbf{Zaid-CNN} following \citet{zaid2020methodology} (one Conv($k{=}1$) layer with 8 filters, which acts
+as a learned per-sample weighting, then SELU \citep{klambauer2017selu}, BN, AvgPool(2) and two 64-unit SELU
+dense layers; 86k parameters). Its desync variant adds Conv($k{=}25$)/AvgPool(25) and Conv($k{=}3$) blocks,
+following the paper's rule of matching the kernel to the expected shift.
+\textbf{GRU} (2-layer bidirectional, 64 units, on a 2$\times$-pooled trace, mean+max pooling over time).
+\textbf{GP-CNN}, a new \emph{position-independent} design: four dilated convolutions ($k{=}7$, dilation 1--8,
+32--128 channels, receptive field of about one SPECK round), followed by per-head attention pooling. Each
+head computes a softmax over time from a $1{\times}1$ convolution, takes the attention-weighted mean of the
+features, concatenates a global max, and classifies. No weight is tied to an absolute sample position, so
+the model can in principle find a round's leakage wherever it occurs. We designed it for zero-shot
+cross-cipher transfer.
+
+\paragraph{Joint model.} A joint SPECK+SIMON network has one trunk and 16 heads. Each training trace
+updates only the eight heads of its own cipher (implemented by gathering head outputs per sample), and
+each cipher keeps its own standardisation statistics.
+
+\subsection{Training and Model Selection}
+\label{sec:training}
+All models use Adam, batch 256, the mean cross-entropy over the heads, and a one-cycle learning-rate
+schedule \citep{smith2019super} (peak $10^{-3}$, or $3\cdot10^{-4}$ for fine-tuning) over a fixed budget of
+100 epochs. Loss and accuracy are poor proxies for attack
+success \citep{picek2019imbalance}. We therefore keep the epoch with the best
+\textbf{validation key rank} \citep{robissout2020online}. The validation traces come from the random-key
+profiling set, so the usual key rank is undefined; we compute it in \emph{key-offset space}. For a trace
+with true intermediate $v$, the score of offset $d$ is $\log p\big(L(v\oplus d)\big)$, so $d{=}0$ is always
+correct and scores can be summed across traces with different keys. The criterion is the mean $\log_2$ rank
+of $d{=}0$ over $n=1..300$ accumulated traces, which approximates the area under the guessing-entropy
+curve. Desynchronization and noise are applied as on-the-fly augmentation on the GPU
+\citep{cagli2017convolutional,kim2019noise}. Every configuration is trained with three seeds (initialization
+and train/validation split).
+
+\subsection{Evaluation}
+For $n$ attack traces, a key hypothesis $g$ is scored by $\sum_i \log p\big(L(u_{r,b}^{(i)}\oplus g)\mid
+t_i\big)$. CPA scores $g$ by its maximum signed correlation. Guessing entropy (GE) is the rank of the true
+byte, averaged over 100 random orderings of the attack set (20 for CPA). Our summary statistic
+$\bar N_{\mathrm{GE}=1}$ is the number of traces after which the true byte stays ranked first, averaged
+over the eight bytes. A byte that is not recovered within 2{,}000 traces counts as 2{,}000, and we report
+how many such failures occurred. Tables and figures show the mean $\pm$ standard deviation of
+$\bar N_{\mathrm{GE}=1}$ over the three seeds.
+
+\section{Results}
+\label{sec:results}
+
+\subsection{Q1: Architectures and Labels}
+
+\input{tables/main.tex}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/main.pdf}
+  \caption{Clean-trace comparison. Filled markers: HW labels; hollow markers: ID labels; error bars: std
+  over 3 seeds; grey dots: individual seeds. The dashed line is CPA and the dotted line marks the
+  2{,}000-trace cap.}
+  \label{fig:main}
+\end{figure*}
+
+Table~\ref{tab:main} and Figure~\ref{fig:main} compare the models on clean S1 traces.
+
+\paragraph{Seed variance matters.} The standard deviation over seeds is 3--18\% of the mean, enough to
+reorder close models if each is trained only once.
+
+\paragraph{Profiled models beat CPA by 5--9$\times$.} CPA needs 950 (SPECK) and 912 (SIMON) traces and
+misses two bytes on each cipher. The best networks need 177 and 100. The gap is largest on the low byte of
+each round-key word, where near-miss keys dominate CPA's ranking.
+
+\paragraph{ID labels can beat HW labels, if the model is small.} For the larger MLP and CNN, HW labels win: the ID versions overfit
+the 117 examples per class (CNN-ID misses 6 of 24 bytes on SPECK). However, the 86k-parameter Zaid-CNN with
+ID labels is the best model on SPECK (177$\pm$21, 33\% fewer traces than MLP-HW, more than 3 standard
+deviations apart). On SIMON it is statistically tied with MLP-HW and MLP-ID (100--111). A 256-class head
+can exploit leakage that is not purely HW (individual bit weights), but only when the trunk is regularized
+enough to fit 256 classes from 27k traces. The Zaid-CNN's $k{=}1$ first layer and small dense layers
+provide that regularization.
+
+\paragraph{Architectures.} With synchronous sampling the leakage sits at fixed positions, so the plain
+CNN's shift invariance does not help. CNN-HW (357$\pm$43) is behind MLP-HW on SPECK and its best epoch is
+14--20, after which it overfits. The GRU remains the weakest (616 / 329 with HW labels, failing with ID
+labels), and it is still improving at epochs 77--94, so it is also limited by training time (155\,s vs.\
+54\,s for the MLP). SIMON is easier than SPECK for every learned model, although CPA performs similarly on
+both. Figure~\ref{fig:attrib} suggests why: SIMON's leakage of each round spans more cycles.
+
+\paragraph{Full-key recovery.} Chaining the four round-key recoveries end to end (Table~\ref{tab:fullkey}; one
+MLP-HW model per cipher, trained for at most 40 epochs with early stopping on validation loss), the full 64-bit key is recovered in 100\% of trials from 500 SPECK or 100 SIMON
+attack traces. CPA reaches 95\% and 65\% at 2{,}000 traces.
+
+\input{tables/fullkey.tex}
+
+\subsection{Q2: Robustness to Noise and Misalignment}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/desync.pdf}\\[2pt]
+  \includegraphics[width=\textwidth]{figures/noise.pdf}
+  \caption{Robustness (HW labels, mean $\pm$ std over 3 seeds; for CPA, over 3 perturbation draws). Top:
+  random shifts of up to $D$ samples, applied to the attack set and as training augmentation. Bottom:
+  added Gaussian noise. The per-sample trace-to-trace standard deviation of the clean traces is about 0.01.}
+  \label{fig:robust}
+\end{figure*}
+
+\paragraph{Misalignment.} A shift of at most 5 samples defeats CPA completely (24/24 byte attacks fail at
+every level, Figure~\ref{fig:robust}), because each round's leakage lasts only a few cycles. The CNN and
+GP-CNN, trained with shift augmentation, are unaffected up to $D{=}25$ (SPECK 257--279, SIMON 92--103). Both
+are \emph{better} than the clean CNN (357 on SPECK): the augmentation also acts as a regulariser, as
+reported by \citet{cagli2017convolutional}. The MLP degrades steadily (SPECK 540$\rightarrow$848), and the
+desync-variant Zaid-CNN lies in between. GP-CNN has an unexpected property: on \emph{aligned} traces it
+does not train at all. Its training loss falls, but validation accuracy stays at the HW majority class, so
+it memorizes the training set. With shift augmentation it learns within 10 epochs. Attention pooling over
+a position-free representation seems to need the augmentation to break the link between noise in the
+training traces and their positions.
+
+\paragraph{Noise.} On SIMON every network beats CPA at every noise level (e.g.\ $\sigma{=}0.01$: MLP
+326$\pm$9 vs.\ CPA 675$\pm$33). On SPECK the advantage disappears. At $\sigma{=}0.01$, CPA (519$\pm$89)
+beats every network (756--823), and at $\sigma{=}0.02$ they tie at about 1{,}200 traces, but the networks
+miss 11--12 of 24 bytes where CPA misses 2. The networks train for the full 100 epochs with rank-based
+selection, so under-training is an unlikely explanation. The networks' advantage
+on SPECK comes from separating near-miss keys using fine amplitude differences. Noise of the size of the
+natural trace-to-trace variation removes exactly that information, and the networks then do no better
+than the matched linear statistic. CPA also improves when a little noise is added (950 clean vs.\ 615 at
+$\sigma{=}0.005$). This is consistent with a dithering effect of the Nano's coarse 8-bit ADC, which
+produces only about 16 distinct values per sample in the leakage region.
+
+\subsection{Q3: Cross-Cipher Transfer and a Joint Model}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/transfer.pdf}
+  \caption{SPECK$\rightarrow$SIMON transfer: attack traces on SIMON vs.\ SIMON profiling budget, for a model
+  trained from scratch, a SPECK model fine-tuned in full, or a SPECK model with frozen trunk and retrained
+  heads. Right: GP-CNN with 5-sample shift augmentation, whose attack sets are also shifted.}
+  \label{fig:transfer}
+\end{figure*}
+
+\paragraph{Transfer.} Zero-shot transfer fails for every model (all 24 byte attacks), because the
+intermediates of the two ciphers occur at different cycles and have different distributions. For the CNN,
+\textbf{fine-tuning} the whole network halves the SIMON traces needed at every budget
+(Figure~\ref{fig:transfer}; 1k: 668 vs.\ 1{,}328 from scratch; 10k: 153 vs.\ 262). Retraining only the
+heads on a frozen trunk is worse than training from scratch, so the trunk features are specific to SPECK.
+We expected the position-independent GP-CNN to transfer better. It does not. Fine-tuning helps slightly at
+1k--2k traces (where 9--12 of 24 bytes still fail with or without it), ties at 5k, and \emph{hurts} at 10k
+(194$\pm$51 vs.\ 121$\pm$5 from scratch). Head-only retraining fails almost completely. The useful part of
+the CNN's SPECK initialization is therefore not a set of reusable ``leakage detectors''. It is more likely a
+good starting point for the low-level filters and the normalization statistics. Removing position-tied
+weights does not make the features cipher-agnostic.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/joint.pdf}
+  \caption{One network for both ciphers (dashed) vs.\ a separate network per cipher (solid), HW labels.}
+  \label{fig:joint}
+\end{figure*}
+
+\paragraph{Joint model.} A single network with a shared trunk and per-cipher heads matches two separate
+networks at 30k traces per cipher (Figure~\ref{fig:joint}; MLP: SPECK 282 vs.\ 262, SIMON 94 vs.\ 100). That
+holds with about half the total parameters, so deploying one model for both ciphers costs nothing.
+At 2k--5k traces per cipher, however, sharing gives no consistent benefit. It helps the SIMON MLP at 2k
+(436 vs.\ 535) and is slightly worse in most other settings. This agrees with the transfer result: the two
+ciphers' leakage shares little structure beyond generic low-level features.
+
+\subsection{Q4: Portability Across Capture Sessions}
+\label{sec:session}
+
+\input{tables/session.tex}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/adapt.pdf}
+  \caption{Few-shot adaptation to session 2. Solid: S1-trained model (30k traces) fine-tuned on $n$ S2
+  traces; dotted: trained from scratch on the same $n$ traces. The dashed line is an MLP trained on 30k S2
+  traces.}
+  \label{fig:adapt}
+\end{figure*}
+
+Table~\ref{tab:session} trains on S1, S2 or both, and attacks the fixed-key sets of \emph{both} sessions.
+\textbf{A model trained on one session fails on essentially every key byte of the other session}, in both directions,
+for every architecture, and even with 100k S2 profiling traces. In 573 of 576 byte attacks the true key is
+not ranked first within 2{,}000 traces. Yet the two sessions differ only in the sub-sample phase of the
+sampling clock: the chip, firmware, key, board and probe are the same. Because the Nano samples once per
+target cycle, a phase change does not shift the leakage by whole samples, which augmentation could absorb.
+Instead it changes which part of each cycle's current pulse each sample captures, and with it the shape
+and amplitude of the leakage.
+
+\textbf{Profiling on both sessions removes the failure.} With 15k traces from each session, all models
+recover all bytes in both sessions (SPECK MLP: 271 on S1, 499 on S2). With 30k+30k, both sessions reach
+their single-session performance (SPECK MLP: 287 vs.\ 262 on S1, 228 vs.\ 205 on S2). This is the
+same-device analogue of the multi-device training of \citet{bhasin2020portability}. More data from a
+single session helps only that session (SPECK MLP on S2: 205 at 30k, 182 at 100k).
+
+\textbf{Few-shot adaptation works} (Figure~\ref{fig:adapt}). Fine-tuning an S1 model on only 500 S2
+traces recovers almost every byte (SPECK about 900--1{,}000, SIMON 510--800 attack traces), while models
+trained from scratch on 500 traces fail on 18--24 of 24 bytes. At 5k traces the adapted SIMON CNN needs
+213 traces vs.\ 735 from scratch, close to the 30k-trace S2 MLP. The MLP from scratch catches up at 5k,
+but the CNN and Zaid-CNN still benefit. For a practitioner, this means a profiled model should be
+re-anchored to each new capture setup. A few hundred traces under a known key are enough, which is far
+cheaper than re-profiling.
+
+\subsection{Q5: What Do the Networks Look At?}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/attrib.pdf}
+  \caption{Gradient saliency (mean $|\partial \log p(\text{true class})/\partial x|$ over 2{,}000 attack
+  traces) of the HW-label models, compared with the absolute CPA correlation at the true key; each curve is
+  normalized to its maximum. Round-1 heads, seed 0.}
+  \label{fig:attrib}
+\end{figure*}
+
+Figure~\ref{fig:attrib} shows input-gradient saliency \citep{masure2019gradient} for the round-1 heads.
+Over all eight heads, saliency correlates with $|$CPA$|$ at $r=0.60$--$0.78$. The saliency peak lies
+within 0--1 samples of the CPA peak for the Zaid-CNN on SPECK. On SIMON it lies within 0--10 samples, and
+there the saliency is much \emph{sharper} than CPA. The networks rely on a few cycles inside CPA's broad
+leakage region, presumably those where the register write occurs, and give less weight to cycles that
+correlate only through data dependencies. Outside the CPA leakage region the saliency stays at a low, flat floor. This supports the view that their advantage comes from better use of known leakage rather than
+from new leakage sources.
+
+\begin{figure*}[t]
+  \centering
+  \begin{minipage}[b]{0.40\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{figures/setup.jpg}\\[2pt]
+    {\small (a)}
+  \end{minipage}\hfill
+  \begin{minipage}[b]{0.52\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{figures/avr_wiring.pdf}\\[2pt]
+    {\small (b)}
+  \end{minipage}
+  \caption{AVR capture setup. (a) The ChipWhisperer-Nano (front) wired to an ATmega328P-PU on a
+  breadboard, with the numbered chips of Section~\ref{sec:chips} beside it. (b) Wiring between the
+  ATmega328P-PU (DIP-28) and the Nano's 20-pin header. The chip is supplied through the 51\,$\Omega$ shunt,
+  and the Nano's MEASURE input (JP2 pin~2) taps the chip side of the shunt; there is no crystal and there
+  are no decoupling capacitors.}
+  \label{fig:avrsetup}
+\end{figure*}
+
+\subsection{Cross-Device Transfer to an 8-bit AVR}
+\label{sec:avr}
+\paragraph{Setup.} The same firmware, built for ChipWhisperer's CW304 platform, runs on three
+ATmega328P chips (8-bit AVR), the device family SIMON and SPECK were benchmarked on
+\citep{beaulieu2014avr}. Chips~1 and~2 are factory-new ATmega328P-PU parts fused for an external clock.
+Chip~3 is the ATmega328P taken from an Arduino Uno; it keeps the Uno's stock fuses (crystal oscillator,
+brown-out detector at 2.7\,V, bootloader), so its oscillator amplifier and brown-out detector stay
+powered. Each chip in turn sits on a breadboard and is powered, clocked (7.5\,MHz into XTAL1, so sampling
+stays synchronous) and triggered by the Nano. A 51\,$\Omega$ shunt in the supply line, without decoupling
+capacitors, feeds the Nano's measurement input, and the Nano's own STM32 is held idle
+(Figure~\ref{fig:avrsetup}). For each chip we
+capture a 30k random-key profiling set and a 10k attack set under the same secret key as before; all
+ciphertexts verify. The phase problem of Section~\ref{sec:session} applies here too, so after every chip
+swap the Nano's clock phase was re-drawn until a 150-trace mean trace matched chip~1's profiling set
+($r\ge0.997$; two subsets of one capture reach 0.998--0.999). Chip~3 never got closer than $r=0.95$--$0.96$,
+with a 30\% smaller amplitude: its trace shape differs, not only its phase. This setup lets us separate
+two effects that a naive cross-device experiment confounds: changing the chip, and merely re-inserting a
+chip. We re-seated chip~1 twice and chips~2 and~3 once each, each time phase-matching again and capturing
+a further 10k-trace attack set (1A, 1B, 2A and 3A in Table~\ref{tab:avr}). Re-seated chip~3 matched its
+own first capture at $r=0.999$ with unchanged amplitude, but chip~1 still only at $r=0.95$--$0.96$. A
+further chip-1 set (1C) was captured after the Nano's pressure-fit wiring was replaced by soldered headers;
+the chip-1 MLP needs 18 (SPECK) and 16 (SIMON) traces on it, within the range of the re-seats, so the
+rewiring did not change the measurement. The AVR leaks strongly: one round lasts
+about 50 cycles, and the HW correlation at the true key reaches $|r|=0.18$--$0.30$ on every target byte
+of every chip.
+
+\input{tables/avr.tex}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/avr.pdf}
+  \caption{Portability matrix on the AVR (MLP; mean $\bar N_{\mathrm{GE}=1}$ over 3 seeds, all
+  architectures in Table~\ref{tab:avr}). Rows: profiling set (30k traces in total). Columns: attack set;
+  A and B are re-seated captures of the same chip. Outlined cells: the attacked chip is part of the
+  profiling set. ``fail'': no byte recovered within 2{,}000 traces in any seed.}
+  \label{fig:avr}
+\end{figure*}
+
+\paragraph{Same chip.} Profiled models break the AVR with 11--16 traces per byte (MLP and CNN, all three
+chips), about an order of magnitude fewer than the HW-label models need on the Cortex-M0. CPA, by contrast, recovers at most one byte within 2{,}000 traces, and the way it fails is instructive.
+A Hamming-weight model recovers the low byte of each round-key word (SPECK: 2--5k traces), but not the
+high byte: HW$(v_{\mathrm{hi}})$ still correlates strongly at the true key ($|r|\approx0.26$), yet a key
+a few bits away ranks first, leaving the true high byte at rank 12--25 (SPECK) or 2--4 (SIMON) even at
+10k traces. The cause is the byte-serial datapath of the 8-bit core: the 16-bit result word
+$x'=u\oplus k$ is written low byte then high byte through the same register, so the high byte leaks the
+\emph{Hamming distance} HW$(v_{\mathrm{hi}}\oplus v_{\mathrm{lo}})$ of that register transition rather than
+HW$(v_{\mathrm{hi}})$. Re-running CPA with this model (using the already-recovered $k_{\mathrm{lo}}$)
+recovers the SIMON high bytes at 2--5k traces and moves the SPECK high bytes from rank $\sim$17 to
+rank $\sim$2. The profiled models learn the true leakage function directly and never see this problem,
+which is one concrete reason they beat CPA on the 8-bit core. With HW labels the MLP is the best model,
+and the Zaid-CNN needs 2--3$\times$ more traces.
+
+\paragraph{Between chips 1 and 2, re-seating costs about as much as changing chips.} The first row of
+Figure~\ref{fig:avr} is the controlled comparison. The chip-1 MLP needs 2.7--2.8$\times$ more traces on
+chip~2 (SPECK 11$\rightarrow$31, SIMON 12$\rightarrow$32). On chip~1 after re-seating it needs
+1.5$\times$ more on SPECK (17 after both re-seats) and on SIMON 2.4$\times$ (29) after the first re-seat
+but only 1.1$\times$ (13) after the second. Re-seating can thus cost anything from nothing to almost the
+full cross-chip penalty. For the chip-2 SIMON MLP, re-seating chip~2 (13$\rightarrow$22) costs more than
+switching to chip~1 (20), and the chip-1 SIMON models do \emph{better} on re-seated chip~2 (MLP 17, CNN 19)
+than on chip~2's original session (32, 82). The distance between two captures is therefore not ordered by
+chip identity: how the chip sits in the socket (contact resistance, wire positions) and the residual
+clock-phase mismatch matter as much as silicon variation between these two chips. We saw this directly
+when chip~1's first re-seat produced 20\% less signal amplitude until a loose breadboard contact was
+fixed. Unlike the cross-session failure on the Cortex-M0, no attack between chips~1 and~2 fails outright:
+these shifts cost a factor of at most about 6 (CNN on SIMON), not a total loss.
+
+\paragraph{Chip~3 behaves like a new capture session.} Every model profiled only on chips 1 and/or 2 fails
+on chip~3: all byte attacks fail on SPECK except for the chip-2 MLP (848 traces, 2/24 failures), and on
+SIMON the MLPs need 303--1{,}567 traces while the CNNs fail on 11--24 of 24 bytes. In the other
+direction, chip-3 models fail on every byte of every other attack set (both ciphers, all architectures),
+although the MLP and CNN need only 12--16 traces on chip~3 itself. This is the all-or-nothing pattern of the Cortex-M0 sessions, not the graded
+penalty between chips 1 and 2. It is not caused by a poor insertion: after re-seating chip~3, the chip-3
+MLP still needs only 14 (SPECK) and 20 (SIMON) traces, 1.1--1.7$\times$ its first-session result, while
+every model profiled without chip~3 does about as badly on the re-seated chip as before (SPECK: every attack fails except the chip-2
+MLP at 515 traces; SIMON: MLPs 286--1{,}548 traces, CNNs failing on 7--23 of 24 bytes). From three chips
+alone we cannot tell whether chip~3's fuse configuration, which keeps the oscillator amplifier and
+brown-out detector powered, or the chip itself is responsible. Section~\ref{sec:chips} separates the two
+with ten further chips: it is the chip.
+
+\paragraph{Training on several chips} removes the penalty for every chip in the profiling set. Training
+on chips 1 and 2 (15k traces each, same total budget) gives 11--21 traces with the MLP and CNN on all
+five chip-1/chip-2 sets, within 1.2$\times$ of the best single-chip model and often ahead of it on the
+re-seated sets. Training on all three chips (10k each) gives 12--20 traces with the MLP and 14--22 with the
+CNN on all seven sets and both ciphers, within 1.3$\times$ of the model profiled on that chip alone with
+three times as many of its traces. This agrees with the multi-device results of
+\citet{bhasin2020portability} and with our cross-session results. Leaving one chip out shows the
+limit: a chip absent from the profiling set is attacked about as well as by a model trained only on the
+chip it most resembles. Chips 1+3 reach chip~2 in 18--55 traces and chips 2+3 reach chip~1 in 19--35
+(MLP and CNN), similar to the single-chip models' 20--82, but chips 1+2 still fail on chip~3. Adding a
+dissimilar chip neither hurts nor helps on an unseen one.
+
+\paragraph{Cortex-M0$\rightarrow$AVR} transfer fails completely (864/864 byte attacks), as expected, since
+the two cores execute different instruction sequences on different time scales.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/avr_adapt.pdf}
+  \caption{Adapting to a new AVR chip. Solid: a chip-1 model (30k traces, seed 0) fine-tuned on $n$
+  traces from the target chip; dotted: the same architecture trained from scratch on those $n$ traces.
+  Top: target chip~2; bottom: target chip~3. Dashed line: the unadapted chip-1 CNN (on chip~3 it fails,
+  at the 2{,}000-trace cap). Mean $\pm$ std over 3 seeds.}
+  \label{fig:avradapt}
+\end{figure*}
+
+\paragraph{Few-shot adaptation} (Figure~\ref{fig:avradapt}) is even more effective than across Cortex-M0
+sessions. Fine-tuning a chip-1 model on 500 chip-2 traces brings the MLP and CNN to 12--15 (SPECK) and
+17--21 (SIMON) traces, close to models trained on 30k chip-2 traces (11--15). On chip~3, where the
+unadapted chip-1 models fail completely, 500 traces bring the MLP and CNN to 25--40 traces, and 5k traces to
+15--20, close to the 12--16 of models trained on 30k chip-3 traces. From scratch, 500 traces fail on
+12--24 of 24 bytes on either chip, and with 5k traces training from scratch still needs 1.3--6.5$\times$
+more attack traces than adaptation. A model profiled on one chip is therefore a far better starting point
+than none, even for a chip it cannot attack directly.
+
+\subsection{Thirteen AVR Chips: Fuses, Silicon and Chip Diversity}
+\label{sec:chips}
+\paragraph{Setup.} Ten further ATmega328P-PU chips (\#4--\#13, from one pack) separate chip~3's fuse
+configuration from its silicon. Chips \#4--\#8 are fused like chips 1 and~2 (external clock) and were
+programmed over ISP. Chips \#9--\#13 keep the stock Arduino Uno fuses of chip~3 and were programmed through
+the Uno bootloader. Each chip is captured as in Section~\ref{sec:avr}, with 10k profiling and 10k attack
+traces per cipher, after matching the Nano's clock phase to chip~1's profiling set. The external-clock
+chips reach $r=0.995$--$0.997$. The stock-fuse chips top out at $r\approx0.99$, so for them we survey 30
+phase draws and accept the next draw within 0.002 of the best ($r=0.989$--$0.992$). For both ciphers we
+train MLPs (HW labels, three seeds) on 10k profiling traces in total, and attack all 13 chips with each.
+The profiling sets are: one chip; 2, 4 or 8 chips drawn at random from the twelve chips other than chip~3
+(four draws each, the 10k traces split evenly); and chips \#4--\#8, \#9--\#13 or \#4--\#13. This gives 168
+models.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/chips.pdf}
+  \caption{13-chip portability matrix (MLP, one profiled chip with 10k traces; mean
+  $\bar N_{\mathrm{GE}=1}$ over 3 seeds). Groups: chips 1, 2, 4--8 (external-clock fuses); 9--13 (stock Uno
+  fuses), split by the dotted line into the clusters \{9, 10, 12\} and \{11, 13\}; chip~3 (taken from an
+  Arduino Uno, stock fuses). ``fail'': no byte recovered within 2{,}000 traces in any seed.}
+  \label{fig:chips}
+\end{figure*}
+
+\paragraph{The fuse setting shifts the leakage; chip~3 is different anyway.} Figure~\ref{fig:chips} shows
+the single-chip models. On its own chip each needs 15--22 traces. Among the seven external-clock chips,
+models transfer at a median of 33 (SPECK) and 34 (SIMON) traces, consistent with chips 1 and~2. Between
+the external-clock and stock-fuse groups the cost rises to a median of 523--1{,}117 (SPECK) and 280--626
+(SIMON) traces, depending on the direction. The fuse setting therefore matters. However, it does not
+explain chip~3. No single-chip model attacks chip~3 below 1{,}000 traces, including the five with the same
+fuses. The chip-3 model fails on every byte of every other chip except chip~6 (486 and 168 traces). Chip~3's mean trace correlates at only $r=0.94$--$0.97$ with every other chip's,
+against 0.990--0.999 among the other twelve. Its mean level (0.285) lies outside the range of both fuse
+groups (0.135--0.225). Chip~3 differs as an individual part, perhaps from its years of service in the Uno,
+and its fuses add only part of the shift.
+
+\paragraph{Two clusters within the stock-fuse chips.} Chips \#9, \#10 and \#12 attack each other in 21--75
+(SPECK) and 40--167 (SIMON) traces, and \#11 and \#13 attack each other in 27--33. Between the two clusters
+the attack nearly fails (983--1{,}912 traces). The clusters coincide with the captures' mean level: 0.135--0.146
+for the first cluster and 0.221--0.225 for the second. Within the external-clock chips the mean level is
+0.174--0.189. A mean offset of this kind follows the clock phase that the match settled on, so the two
+clusters are most likely two phase bins rather than two kinds of silicon. This is the cross-session
+effect of Section~\ref{sec:session}, reappearing because a stock-fuse chip cannot be phase-matched to the
+reference as closely.
+
+\paragraph{One chip generalises badly.} The chip-6 model breaks chip~6 in 17--22 traces but fails on
+almost every other chip, while every other external-clock model attacks chip~6 in 18--52 traces (chip-4
+model: 256 on SPECK). Chip~6's data look normal: its mean trace matches chips 1, 2, 4, 5, 7 and 8 at
+$r=0.997$--$0.999$, and its own profiling and attack sets agree at $r=0.9997$. We have not found the cause.
+Even so, one in thirteen single-chip models fails almost completely on chips that the other models attack
+easily. A profiled attack evaluated on one chip pair can therefore land far from the typical case in
+either direction.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/chips_div.pdf}
+  \caption{Attacking chips absent from the profiling set, with 10k profiling traces split evenly over 1,
+  2, 4 or 8 chips drawn from the twelve chips other than chip~3. Dots: one (profiling set, unseen chip)
+  pair, mean over 3 seeds; squares: chip~3. MLP.}
+  \label{fig:chipsdiv}
+\end{figure}
+
+\paragraph{Chip diversity beats traces per chip.} Figure~\ref{fig:chipsdiv} holds the profiling budget
+fixed at 10k traces and varies the number of chips it is drawn from. Single-chip models need a median of
+483 (SPECK) and 300 (SIMON) traces on an unseen chip, and 17\% (SPECK) and 12\% (SIMON) of their byte
+attacks fail. With two chips the median falls to 33 and 37 traces, and with four chips to 22 and 25,
+which is close to a model attacking its own chip. Eight chips, with only 1{,}250 traces each, attack
+\emph{every} unseen chip in 17--27 (SPECK) and 21--31 (SIMON) traces, with no failed byte. The only poor
+4-chip draw (SPECK worst case 970) contains external-clock chips only. Chip~3 benefits too, from failure
+to 140--490 traces with four or eight chips (one SPECK draw still fails), but it stays an order of magnitude harder than any other
+chip. The group models show the same pattern. The model profiled on the five external-clock chips needs
+16--46 traces on its own group but 365--1{,}570 (SPECK) and 146--589 (SIMON) on the stock-fuse chips. The
+model profiled on the five stock-fuse chips, which span both clusters, attacks the external-clock chips in
+24--64 traces. All ten new chips together reach every chip except chip~3 in 15--25 traces (chip~3: 237 and 318).
+Diversity in the profiling set matters more than matching the target's configuration.
+
+\section{Discussion and Limitations}
+
+\paragraph{Summary of answers.}
+(Q1) The best profiled networks beat CPA by 5--9$\times$. A small, regularized CNN makes 256-class labels the
+best choice on SPECK, and seed variance (3--18\%) must be reported before ranking models.
+(Q2) Shift augmentation makes CNNs immune to misalignment that defeats CPA. Gaussian noise, by contrast,
+removes the networks' advantage on SPECK.
+(Q3) Fine-tuning transfers between ciphers and a joint model costs nothing, but neither shows reusable,
+cipher-agnostic features, even with a position-independent architecture.
+(Q4) A change of capture session alone breaks profiled attacks completely. Profiling across sessions or
+fine-tuning on a few hundred traces repairs them. On the AVR, changing between identically configured
+chips or merely re-seating one slows the attack by up to about 6$\times$ without breaking it. Changing the
+fuse settings or the clock-phase bin can break it almost completely, and one chip (from an Arduino Uno)
+stays distinct from all twelve others. Spreading a fixed profiling budget over four to eight chips makes
+every unseen chip but that one as easy as the profiled chip; 500-trace fine-tuning also repairs the gap.
+(Q5) The networks use the same leakage as CPA, but more selectively.
+
+\paragraph{Limitations.}
+All results come from one unprotected implementation on one Cortex-M0 board and thirteen AVR chips,
+sampled synchronously with an 8-bit ADC. Only chips 1--3 were re-seated, so insertion-to-insertion
+variation is not measured for the other ten. The stock-fuse clusters are attributed to the clock phase
+from their mean levels, not by capturing one chip in both phase bins. Chip~6's poor transfer is
+unexplained. The 13-chip study uses the MLP only, and the AVR study uses HW labels only.
+Real devices add clock jitter and countermeasures (masking, shuffling), which we did not study.
+Three seeds give a coarse estimate of variance, so we call differences below about 1.5 standard deviations
+ties. Rounds 2--4 are attacked assuming the earlier round keys are correct; Table~\ref{tab:fullkey}
+measures the end-to-end effect, but only for one MLP per cipher. The cross-session study covers two clock
+phases, so the size of the failure across a continuum of phases is not measured. CPA uses a fixed HW model
+and is therefore a non-profiled baseline; a profiled Gaussian template attack would be a stronger classical
+comparison.
+
+\section{Conclusion}
+Profiled deep learning recovers the full 64-bit keys of SPECK32/64 and SIMON32/64 from a Cortex-M0 with a
+few hundred traces, several times fewer than CPA, and is robust to misalignment that defeats CPA. The
+choice between HW and ID labels depends on model capacity, and an 86k-parameter CNN is the best model we
+found. The main practical lesson concerns portability: a model profiled in one capture session is useless
+in the next, even on the same chip, unless profiling spans sessions or the model is adapted with a few
+hundred traces. On an 8-bit AVR the attacks are an order of magnitude cheaper. Re-seating a chip
+degrades them about as much as replacing it with an identically configured one. A different fuse
+configuration or clock-phase bin, or one individual chip, can break them as completely as a new capture
+session. Across thirteen chips the remedy is cheap: the same profiling budget spread over eight chips
+attacks every unseen chip as well as the profiled one. Evaluations of profiled attacks should therefore
+use attack traces from a separate capture session and from several devices. Cross-device claims should
+include a same-device, re-inserted control.
+
+\section*{Ethical Considerations}
+All experiments run on development boards and chips that we own, for security research. No
+third-party devices, production systems or commercial protection schemes are targeted. Following standard
+practice in the side-channel literature, results are reported to inform the design of leakage-resistant
+implementations for constrained devices.
+
+\section*{Reproducibility}
+The firmware, capture scripts, model definitions, training code, per-byte results (JSON) and the scripts that
+generate the figures and tables are at \url{https://github.com/djreisch/sca-portability}. The raw traces and
+trained models are not included because of their size. Training one model takes 0.5--4 minutes on a GTX
+1080 Ti; the complete study (1{,}215 trained models) took about 25 GPU-hours.
+
+\bibliography{refs}
+
+\end{document}

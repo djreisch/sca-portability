@@ -1,0 +1,36 @@
+{
+ "speck/cpa/50": 0.0,
+ "speck/cpa/100": 0.0,
+ "speck/cpa/200": 0.15,
+ "speck/cpa/500": 0.3,
+ "speck/cpa/1000": 0.45,
+ "speck/cpa/2000": 0.95,
+ "speck/dl/50": 0.2,
+ "speck/dl/100": 0.75,
+ "speck/dl/200": 0.9,
+ "speck/dl/500": 1.0,
+ "speck/dl/1000": 1.0,
+ "speck/dl/2000": 1.0,
+ "speck/example": {
+  "recovered": "3a7c51e9d20b8f46",
+  "true": "3a7c51e9d20b8f46",
+  "ok": true
+ },
+ "simon/cpa/50": 0.0,
+ "simon/cpa/100": 0.05,
+ "simon/cpa/200": 0.3,
+ "simon/cpa/500": 0.7,
+ "simon/cpa/1000": 0.6,
+ "simon/cpa/2000": 0.65,
+ "simon/dl/50": 0.6,
+ "simon/dl/100": 1.0,
+ "simon/dl/200": 1.0,
+ "simon/dl/500": 1.0,
+ "simon/dl/1000": 1.0,
+ "simon/dl/2000": 1.0,
+ "simon/example": {
+  "recovered": "3a7c51e9d20b8f46",
+  "true": "3a7c51e9d20b8f46",
+  "ok": true
+ }
+}

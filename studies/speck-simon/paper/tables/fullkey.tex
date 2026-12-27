@@ -1,0 +1,19 @@
+\begin{table}[t]
+  \centering
+  \small
+  \setlength{\tabcolsep}{3.5pt}
+  \begin{tabular}{@{}llrrrrrr@{}}
+    \toprule
+    & & \multicolumn{6}{c}{attack traces} \\
+    \cmidrule(l){3-8}
+    Cipher & Method & 50 & 100 & 200 & 500 & 1k & 2k \\
+    \midrule
+SPECK32/64 & CPA & 0 & 0 & 15 & 30 & 45 & 95 \\
+SPECK32/64 & MLP-HW & 20 & 75 & 90 & 100 & 100 & 100 \\
+SIMON32/64 & CPA & 0 & 5 & 30 & 70 & 60 & 65 \\
+SIMON32/64 & MLP-HW & 60 & 100 & 100 & 100 & 100 & 100 \\
+    \bottomrule
+  \end{tabular}
+  \caption{End-to-end recovery of the full 64-bit master key (success rate in \%, 20 random attack subsets). Round keys are recovered sequentially, so errors propagate; for SPECK the key schedule is then inverted.}
+  \label{tab:fullkey}
+\end{table}

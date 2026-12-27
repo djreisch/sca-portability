@@ -1,0 +1,11 @@
+try 0: corr 0.96864  gain 1.080  mean 0.072
+try 1: corr 0.00135  gain 0.001  mean -0.165
+try 2: corr -0.14948  gain -0.129  mean -0.031
+try 3: corr 0.31862  gain 0.113  mean -0.191
+try 4: corr 0.32748  gain 0.114  mean -0.191
+try 5: corr 0.95503  gain 0.846  mean 0.379
+try 6: corr -0.23644  gain -0.334  mean 0.052
+try 7: corr 0.98167  gain 1.476  mean 0.231
+try 8: corr 0.54998  gain 0.150  mean -0.356
+try 9: corr 0.99708  gain 1.046  mean 0.284
+MATCHED

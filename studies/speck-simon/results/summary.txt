@@ -1,0 +1,155 @@
+=== main (clean, 30k profiling; N-bar mean+-std over 3 seeds) ===
+  speck  CPA 950 [2/8 fail]
+  speck  mlp   hw  262+-23                  params=  294,984  best_ep=[50, 50, 41]  seeds=[242, 257, 286]
+  speck  mlp   id  600+-56 [1/24 fail]      params=  802,816  best_ep=[40, 48, 39]  seeds=[566, 665, 568]
+  speck  cnn   hw  357+-43                  params=1,344,840  best_ep=[16, 20, 16]  seeds=[392, 370, 308]
+  speck  cnn   id  1003+-61 [6/24 fail]     params=1,852,672  best_ep=[14, 17, 17]  seeds=[946, 1068, 996]
+  speck  zaid  hw  292+-40                  params=   85,736  best_ep=[58, 33, 42]  seeds=[286, 335, 254]
+  speck  zaid  id  177+-21                  params=  214,176  best_ep=[41, 44, 54]  seeds=[174, 198, 157]
+  speck  gru   hw  616+-33 [1/24 fail]      params=  184,520  best_ep=[77, 86, 90]  seeds=[640, 579, 629]
+  speck  gru   id  2000+-0 [24/24 fail]     params=  692,352  best_ep=[42, 34, 17]  seeds=[2000, 2000, 2000]
+  simon  CPA 912 [2/8 fail]
+  simon  mlp   hw  100+-3                   params=  294,984  best_ep=[40, 22, 31]  seeds=[98, 98, 104]
+  simon  mlp   id  111+-3                   params=  802,816  best_ep=[89, 40, 62]  seeds=[108, 114, 113]
+  simon  cnn   hw  116+-10                  params=1,344,840  best_ep=[14, 14, 20]  seeds=[125, 117, 106]
+  simon  cnn   id  431+-64                  params=1,852,672  best_ep=[22, 16, 22]  seeds=[417, 500, 376]
+  simon  zaid  hw  178+-19                  params=   85,736  best_ep=[41, 52, 52]  seeds=[182, 194, 158]
+  simon  zaid  id  108+-11                  params=  214,176  best_ep=[87, 65, 71]  seeds=[96, 118, 110]
+  simon  gru   hw  329+-59                  params=  184,520  best_ep=[89, 80, 94]  seeds=[384, 336, 267]
+  simon  gru   id  1772+-95 [16/24 fail]    params=  692,352  best_ep=[65, 93, 81]  seeds=[1878, 1696, 1742]
+
+=== noise (HW labels) ===
+  speck  sigma=0.005  cpa 615+-55 | mlp 459+-24 | cnn 442+-73 | zaid 546+-67
+  speck  sigma=0.01   cpa 519+-89 | mlp 756+-21 [2/24 fail] | cnn 823+-36 [2/24 fail] | zaid 791+-38 [3/24 fail]
+  speck  sigma=0.02   cpa 1250+-102 [2/24 fail] | mlp 1201+-18 [12/24 fail] | cnn 1215+-24 [11/24 fail] | zaid 1205+-16 [12/24 fail]
+  simon  sigma=0.005  cpa 733+-47 [3/24 fail] | mlp 177+-13 | cnn 200+-5 | zaid 246+-16
+  simon  sigma=0.01   cpa 675+-33 [1/24 fail] | mlp 326+-9 | cnn 309+-22 | zaid 402+-7
+  simon  sigma=0.02   cpa 1104+-116 [2/24 fail] | mlp 727+-39 | cnn 727+-109 | zaid 903+-25
+
+=== desync (HW labels) ===
+  speck  d=5   cpa 2000+-0 [24/24 fail] | mlp 540+-24 | cnn 263+-20 | zaidds 581+-16 [3/24 fail] | gpcnn 279+-15
+  speck  d=10  cpa 2000+-0 [24/24 fail] | mlp 679+-18 [2/24 fail] | cnn 279+-25 | zaidds 646+-33 [2/24 fail] | gpcnn 278+-20
+  speck  d=25  cpa 2000+-0 [24/24 fail] | mlp 848+-20 [3/24 fail] | cnn 257+-23 | zaidds 707+-18 [3/24 fail] | gpcnn 270+-11
+  simon  d=5   cpa 2000+-0 [24/24 fail] | mlp 386+-14 | cnn 102+-21 | zaidds 144+-5 | gpcnn 101+-6
+  simon  d=10  cpa 2000+-0 [24/24 fail] | mlp 432+-6 | cnn 103+-4 | zaidds 151+-11 | gpcnn 103+-2
+  simon  d=25  cpa 2000+-0 [24/24 fail] | mlp 447+-3 | cnn 96+-10 | zaidds 185+-5 | gpcnn 92+-6
+
+=== transfer SPECK -> SIMON (HW) ===
+  cnn: source(speck) 349+-38   zero-shot(simon) 2000+-0 [24/24 fail]
+    n=1000   scratch 1328+-111 [3/24 fail] | finetune 668+-24 | headonly 1440+-191 [8/24 fail]
+    n=2000   scratch 822+-21 | finetune 392+-38 | headonly 1275+-126 [6/24 fail]
+    n=5000   scratch 453+-22 | finetune 229+-4 | headonly 880+-83 [3/24 fail]
+    n=10000  scratch 262+-27 | finetune 153+-14 | headonly 791+-48 [2/24 fail]
+  gpcnn: source(speck) 1534+-80 [16/24 fail]   zero-shot(simon) 2000+-0 [24/24 fail]
+    n=1000   scratch 2000+-0 [24/24 fail] | finetune 1940+-61 [21/24 fail] | headonly 2000+-1 [23/24 fail]
+    n=2000   scratch 2000+-0 [24/24 fail] | finetune 1923+-91 [21/24 fail] | headonly 1990+-10 [21/24 fail]
+    n=5000   scratch 2000+-0 [24/24 fail] | finetune 1813+-116 [20/24 fail] | headonly 1878+-114 [20/24 fail]
+    n=10000  scratch 2000+-0 [24/24 fail] | finetune 1811+-105 [19/24 fail] | headonly 1822+-155 [20/24 fail]
+
+=== joint SPECK+SIMON model vs single-cipher models (HW) ===
+  mlp n=2000   speck: joint 978+-106 [6/24 fail] single 996+-75 [4/24 fail] || simon: joint 436+-37 single 535+-72
+  mlp n=5000   speck: joint 542+-12 [1/24 fail] single 459+-66 || simon: joint 179+-23 single 157+-8
+  mlp n=30000  speck: joint 282+-17 single 262+-23 || simon: joint 94+-5 single 100+-3
+  cnn n=2000   speck: joint 1220+-19 [12/24 fail] single 1158+-29 [10/24 fail] || simon: joint 1032+-59 [2/24 fail] single 817+-19
+  cnn n=5000   speck: joint 1036+-93 [6/24 fail] single 1053+-83 [8/24 fail] || simon: joint 519+-28 single 428+-45
+  cnn n=30000  speck: joint 383+-18 single 346+-38 || simon: joint 119+-11 single 119+-4
+
+=== session (HW): train on ... , attack S1 (7 Nov) | S2 (16 Nov) ===
+  speck  s1_30k        mlp 262+-23 | 2000+-0 [24/24 fail]  ||  cnn 340+-37 | 2000+-0 [24/24 fail]  ||  zaid 289+-73 | 2000+-0 [24/24 fail]
+  speck  s2_30k        mlp 2000+-0 [24/24 fail] | 205+-8  ||  cnn 2000+-0 [24/24 fail] | 407+-109  ||  zaid 2000+-0 [24/24 fail] | 841+-73 [1/24 fail]
+  speck  mix_15k+15k   mlp 271+-20 | 499+-27  ||  cnn 285+-33 | 419+-27  ||  zaid 268+-19 | 724+-50
+  speck  mix_30k+30k   mlp 287+-8 | 228+-6  ||  cnn 272+-48 | 252+-22  ||  zaid 210+-24 | 663+-36
+  speck  s2_60k        mlp 1965+-61 [23/24 fail] | 189+-12  ||  cnn 2000+-0 [24/24 fail] | 259+-20  ||  zaid 2000+-0 [24/24 fail] | 695+-53 [3/24 fail]
+  speck  s2_100k       mlp 1961+-68 [23/24 fail] | 182+-14  ||  cnn 1998+-3 [23/24 fail] | 189+-17  ||  zaid 2000+-0 [24/24 fail] | 590+-45
+  speck  mix_30k+100k  mlp 323+-42 | 178+-6  ||  cnn 301+-23 | 205+-8  ||  zaid 237+-5 | 575+-8
+  speck  S2 n=500   mlp adapt 944+-16 [3/24 fail] scratch 1991+-3 [19/24 fail]  ||  cnn adapt 900+-8 [5/24 fail] scratch 1894+-46 [18/24 fail]  ||  zaid adapt 1000+-30 [6/24 fail] scratch 1937+-80 [19/24 fail]
+  speck  S2 n=1000  mlp adapt 859+-51 scratch 1573+-76 [12/24 fail]  ||  cnn adapt 857+-27 scratch 1494+-47 [13/24 fail]  ||  zaid adapt 888+-68 [4/24 fail] scratch 1535+-106 [13/24 fail]
+  speck  S2 n=2000  mlp adapt 719+-34 scratch 1020+-37 [5/24 fail]  ||  cnn adapt 699+-17 scratch 1264+-19 [9/24 fail]  ||  zaid adapt 828+-64 [3/24 fail] scratch 1235+-26 [11/24 fail]
+  speck  S2 n=5000  mlp adapt 462+-10 scratch 449+-86  ||  cnn adapt 669+-122 [1/24 fail] scratch 1066+-118 [6/24 fail]  ||  zaid adapt 837+-44 [3/24 fail] scratch 1114+-5 [11/24 fail]
+  simon  s1_30k        mlp 100+-3 | 2000+-0 [24/24 fail]  ||  cnn 118+-12 | 2000+-0 [24/24 fail]  ||  zaid 172+-13 | 2000+-0 [24/24 fail]
+  simon  s2_30k        mlp 2000+-0 [24/24 fail] | 118+-6  ||  cnn 2000+-0 [24/24 fail] | 162+-8  ||  zaid 2000+-0 [24/24 fail] | 311+-51
+  simon  mix_15k+15k   mlp 124+-6 | 162+-16  ||  cnn 143+-19 | 138+-12  ||  zaid 138+-15 | 256+-18
+  simon  mix_30k+30k   mlp 99+-1 | 124+-3  ||  cnn 107+-12 | 122+-19  ||  zaid 118+-1 | 243+-15
+  simon  s2_60k        mlp 2000+-0 [24/24 fail] | 114+-5  ||  cnn 2000+-0 [24/24 fail] | 126+-23  ||  zaid 2000+-0 [24/24 fail] | 267+-18
+  simon  s2_100k       mlp 2000+-0 [24/24 fail] | 101+-18  ||  cnn 2000+-0 [24/24 fail] | 94+-13  ||  zaid 2000+-0 [24/24 fail] | 193+-4
+  simon  mix_30k+100k  mlp 200+-41 | 125+-6  ||  cnn 124+-33 | 93+-11  ||  zaid 123+-6 | 205+-4
+  simon  S2 n=500   mlp adapt 796+-27 scratch 2000+-0 [24/24 fail]  ||  cnn adapt 512+-20 scratch 1999+-1 [22/24 fail]  ||  zaid adapt 580+-41 scratch 2000+-0 [24/24 fail]
+  simon  S2 n=1000  mlp adapt 480+-11 scratch 1658+-136 [5/24 fail]  ||  cnn adapt 421+-15 scratch 1900+-82 [18/24 fail]  ||  zaid adapt 419+-24 scratch 1886+-65 [15/24 fail]
+  simon  S2 n=2000  mlp adapt 424+-8 scratch 567+-108  ||  cnn adapt 270+-34 scratch 1121+-35  ||  zaid adapt 366+-19 scratch 1215+-198
+  simon  S2 n=5000  mlp adapt 197+-3 scratch 228+-6  ||  cnn adapt 213+-28 scratch 735+-133  ||  zaid adapt 323+-20 scratch 780+-111
+
+=== AVR cross-device (HW): train on ..., attack chip 1 | chip 1 re-seat A | chip 1 re-seat B | chip 1, soldered headers | chip 2 | chip 2 re-seated | chip 3 | chip 3 re-seated ===
+  speck  CPA  1938 [7/8 fail] | 2000 [8/8 fail] | 2000 [7/8 fail] | 1938 [7/8 fail] | 2000 [8/8 fail] | 2000 [7/8 fail] | 2000 [7/8 fail] | 1938 [7/8 fail]
+  speck  avr1_30k     mlp   11+-1 | 17+-1 | 17+-2 | 18+-1 | 31+-3 | 26+-1 | 2000+-0 [24/24 fail] | 2000+-0 [24/24 fail]
+  speck  avr1_30k     cnn   14+-0 | 24+-2 | 21+-0 | 31+-4 | 57+-9 | 27+-1 | 2000+-0 [24/24 fail] | 2000+-0 [24/24 fail]
+  speck  avr1_30k     zaid  24+-2 | 31+-0 | 26+-1 | 32+-1 | 73+-8 | 49+-3 | 2000+-0 [24/24 fail] | 2000+-0 [24/24 fail]
+  speck  avr2_30k     mlp   24+-1 | 21+-1 | 17+-1 | 19+-1 | 11+-1 | 13+-2 | 848+-258 [2/24 fail] | 515+-101
+  speck  avr2_30k     cnn   30+-3 | 22+-2 | 26+-2 | 20+-3 | 14+-1 | 17+-2 | 2000+-0 [24/24 fail] | 2000+-0 [24/24 fail]
+  speck  avr2_30k     zaid  44+-7 | 28+-3 | 34+-2 | 30+-7 | 23+-3 | 29+-4 | 2000+-0 [24/24 fail] | 2000+-0 [24/24 fail]
+  speck  avr3_30k     mlp   2000+-0 [24/24 fail] | 2000+-0 [24/24 fail] | 2000+-0 [24/24 fail] | 2000+-0 [24/24 fail] | 2000+-0 [24/24 fail] | 2000+-0 [24/24 fail] | 13+-1 | 14+-0
+  speck  avr3_30k     cnn   2000+-0 [24/24 fail] | 2000+-0 [24/24 fail] | 2000+-0 [24/24 fail] | 2000+-0 [24/24 fail] | 2000+-0 [24/24 fail] | 2000+-0 [24/24 fail] | 16+-1 | 19+-2
+  speck  avr3_30k     zaid  2000+-0 [24/24 fail] | 2000+-0 [24/24 fail] | 2000+-0 [24/24 fail] | 2000+-0 [24/24 fail] | 2000+-0 [24/24 fail] | 2000+-0 [24/24 fail] | 28+-3 | 31+-1
+  speck  mix_15k+15k  mlp   12+-0 | 14+-1 | 16+-3 | 13+-1 | 11+-0 | 15+-1 | 2000+-0 [24/24 fail] | 2000+-0 [24/24 fail]
+  speck  mix_15k+15k  cnn   14+-1 | 17+-0 | 21+-2 | 20+-2 | 15+-1 | 19+-1 | 2000+-0 [24/24 fail] | 2000+-0 [24/24 fail]
+  speck  mix_15k+15k  zaid  25+-1 | 23+-1 | 27+-2 | 23+-2 | 26+-3 | 30+-1 | 2000+-0 [24/24 fail] | 2000+-0 [24/24 fail]
+  speck  mix13_15k+15k mlp   14+-0 | 15+-1 | 15+-1 | 15+-1 | 18+-1 | 18+-2 | 14+-2 | 16+-1
+  speck  mix13_15k+15k cnn   15+-1 | 23+-0 | 21+-3 | 25+-1 | 44+-8 | 26+-3 | 16+-2 | 21+-1
+  speck  mix13_15k+15k zaid  29+-2 | 32+-2 | 31+-2 | 30+-2 | 46+-2 | 55+-5 | 29+-1 | 30+-2
+  speck  mix23_15k+15k mlp   19+-1 | 16+-1 | 16+-1 | 17+-1 | 13+-0 | 14+-1 | 13+-0 | 15+-1
+  speck  mix23_15k+15k cnn   35+-3 | 22+-2 | 34+-3 | 20+-0 | 15+-1 | 18+-1 | 16+-0 | 19+-2
+  speck  mix23_15k+15k zaid  36+-3 | 32+-4 | 30+-2 | 26+-1 | 25+-0 | 32+-2 | 31+-1 | 31+-2
+  speck  mix123_10kx3 mlp   14+-0 | 13+-0 | 16+-2 | 14+-1 | 12+-1 | 15+-1 | 14+-1 | 16+-0
+  speck  mix123_10kx3 cnn   16+-2 | 16+-2 | 21+-1 | 20+-2 | 16+-0 | 20+-1 | 16+-1 | 21+-3
+  speck  mix123_10kx3 zaid  26+-1 | 27+-3 | 29+-2 | 25+-2 | 25+-1 | 31+-1 | 31+-1 | 32+-3
+  speck  cm0_30k      mlp   2000+-0 [24/24 fail] | 2000+-0 [24/24 fail] | 2000+-0 [24/24 fail] | 2000+-0 [24/24 fail] | 2000+-0 [24/24 fail] | 2000+-0 [24/24 fail] | 2000+-0 [24/24 fail] | 2000+-0 [24/24 fail]
+  speck  cm0_30k      cnn   2000+-0 [24/24 fail] | 2000+-0 [24/24 fail] | 2000+-0 [24/24 fail] | 2000+-0 [24/24 fail] | 2000+-0 [24/24 fail] | 2000+-0 [24/24 fail] | 2000+-0 [24/24 fail] | 2000+-0 [24/24 fail]
+  speck  cm0_30k      zaid  2000+-0 [24/24 fail] | 2000+-0 [24/24 fail] | 2000+-0 [24/24 fail] | 2000+-0 [24/24 fail] | 2000+-0 [24/24 fail] | 2000+-0 [24/24 fail] | 2000+-0 [24/24 fail] | 2000+-0 [24/24 fail]
+  speck  chip 2 n=500   mlp adapt 12+-0 scratch 1992+-9 [21/24 fail]  ||  cnn adapt 15+-2 scratch 1671+-85 [12/24 fail]  ||  zaid adapt 25+-1 scratch 1941+-17 [19/24 fail]
+  speck  chip 2 n=1000  mlp adapt 13+-1 scratch 1023+-144 [2/24 fail]  ||  cnn adapt 14+-0 scratch 1223+-17 [5/24 fail]  ||  zaid adapt 26+-1 scratch 1134+-193 [2/24 fail]
+  speck  chip 2 n=2000  mlp adapt 13+-1 scratch 1177+-36 [11/24 fail]  ||  cnn adapt 13+-1 scratch 281+-26  ||  zaid adapt 24+-2 scratch 570+-43
+  speck  chip 2 n=5000  mlp adapt 11+-1 scratch 22+-1  ||  cnn adapt 13+-1 scratch 85+-7  ||  zaid adapt 24+-2 scratch 60+-7
+  speck  chip 3 n=500   mlp adapt 31+-1 scratch 2000+-0 [24/24 fail]  ||  cnn adapt 29+-1 scratch 1979+-21 [21/24 fail]  ||  zaid adapt 51+-2 scratch 1988+-21 [23/24 fail]
+  speck  chip 3 n=1000  mlp adapt 27+-2 scratch 1283+-67 [2/24 fail]  ||  cnn adapt 23+-0 scratch 1340+-45  ||  zaid adapt 46+-1 scratch 1592+-134 [8/24 fail]
+  speck  chip 3 n=2000  mlp adapt 25+-0 scratch 1898+-100 [17/24 fail]  ||  cnn adapt 22+-1 scratch 292+-16  ||  zaid adapt 38+-2 scratch 1054+-243 [3/24 fail]
+  speck  chip 3 n=5000  mlp adapt 19+-1 scratch 24+-1  ||  cnn adapt 15+-1 scratch 86+-10  ||  zaid adapt 30+-0 scratch 86+-3
+  simon  CPA  2000 [8/8 fail] | 2000 [8/8 fail] | 2000 [8/8 fail] | 2000 [8/8 fail] | 2000 [8/8 fail] | 2000 [8/8 fail] | 2000 [8/8 fail] | 1875 [5/8 fail]
+  simon  avr1_30k     mlp   12+-1 | 29+-4 | 13+-0 | 16+-1 | 32+-0 | 17+-1 | 1567+-178 [9/24 fail] | 1548+-188 [9/24 fail]
+  simon  avr1_30k     cnn   13+-1 | 48+-2 | 19+-2 | 25+-2 | 82+-2 | 19+-1 | 2000+-0 [24/24 fail] | 1998+-4 [23/24 fail]
+  simon  avr1_30k     zaid  30+-2 | 70+-1 | 30+-1 | 49+-5 | 121+-14 | 42+-3 | 2000+-0 [24/24 fail] | 2000+-0 [24/24 fail]
+  simon  avr2_30k     mlp   20+-2 | 14+-0 | 26+-0 | 20+-1 | 13+-1 | 22+-1 | 303+-29 | 286+-79
+  simon  avr2_30k     cnn   23+-2 | 19+-2 | 31+-0 | 24+-0 | 15+-1 | 29+-1 | 1464+-455 [11/24 fail] | 1351+-531 [7/24 fail]
+  simon  avr2_30k     zaid  53+-5 | 34+-2 | 41+-1 | 40+-3 | 28+-1 | 44+-4 | 1983+-29 [21/24 fail] | 1900+-87 [20/24 fail]
+  simon  avr3_30k     mlp   2000+-0 [24/24 fail] | 2000+-0 [24/24 fail] | 2000+-0 [24/24 fail] | 2000+-0 [24/24 fail] | 2000+-0 [24/24 fail] | 2000+-0 [24/24 fail] | 12+-1 | 20+-1
+  simon  avr3_30k     cnn   2000+-0 [24/24 fail] | 2000+-0 [24/24 fail] | 2000+-0 [24/24 fail] | 2000+-0 [24/24 fail] | 2000+-0 [24/24 fail] | 2000+-0 [24/24 fail] | 13+-1 | 17+-4
+  simon  avr3_30k     zaid  2000+-0 [24/24 fail] | 2000+-0 [24/24 fail] | 2000+-0 [24/24 fail] | 2000+-0 [24/24 fail] | 2000+-0 [24/24 fail] | 2000+-0 [24/24 fail] | 35+-1 | 28+-2
+  simon  mix_15k+15k  mlp   12+-1 | 15+-1 | 13+-0 | 14+-1 | 15+-0 | 19+-0 | 339+-52 | 363+-31
+  simon  mix_15k+15k  cnn   14+-1 | 18+-1 | 17+-0 | 21+-0 | 15+-1 | 21+-3 | 1895+-105 [17/24 fail] | 1740+-45 [10/24 fail]
+  simon  mix_15k+15k  zaid  30+-2 | 33+-3 | 31+-2 | 41+-0 | 29+-1 | 39+-4 | 1518+-112 [6/24 fail] | 1430+-57 [9/24 fail]
+  simon  mix13_15k+15k mlp   14+-1 | 29+-3 | 16+-0 | 16+-0 | 27+-3 | 22+-3 | 13+-0 | 18+-2
+  simon  mix13_15k+15k cnn   17+-1 | 40+-2 | 20+-3 | 23+-3 | 55+-7 | 20+-1 | 14+-1 | 16+-1
+  simon  mix13_15k+15k zaid  39+-2 | 59+-6 | 34+-1 | 37+-4 | 61+-4 | 48+-5 | 43+-3 | 38+-1
+  simon  mix23_15k+15k mlp   21+-1 | 16+-0 | 30+-5 | 19+-1 | 19+-2 | 23+-3 | 13+-0 | 20+-2
+  simon  mix23_15k+15k cnn   25+-5 | 21+-2 | 33+-6 | 26+-1 | 16+-2 | 31+-5 | 13+-1 | 16+-1
+  simon  mix23_15k+15k zaid  43+-2 | 37+-1 | 37+-2 | 47+-1 | 36+-2 | 48+-1 | 43+-1 | 38+-2
+  simon  mix123_10kx3 mlp   13+-0 | 17+-1 | 14+-0 | 15+-0 | 15+-1 | 18+-2 | 14+-1 | 20+-2
+  simon  mix123_10kx3 cnn   15+-0 | 18+-1 | 17+-2 | 22+-2 | 16+-0 | 22+-1 | 14+-1 | 16+-1
+  simon  mix123_10kx3 zaid  37+-4 | 35+-3 | 30+-1 | 37+-1 | 32+-2 | 40+-0 | 47+-3 | 39+-4
+  simon  cm0_30k      mlp   2000+-0 [24/24 fail] | 2000+-0 [24/24 fail] | 2000+-0 [24/24 fail] | 2000+-0 [24/24 fail] | 2000+-0 [24/24 fail] | 2000+-0 [24/24 fail] | 2000+-0 [24/24 fail] | 2000+-0 [24/24 fail]
+  simon  cm0_30k      cnn   2000+-0 [24/24 fail] | 2000+-0 [24/24 fail] | 2000+-0 [24/24 fail] | 2000+-0 [24/24 fail] | 2000+-0 [24/24 fail] | 2000+-0 [24/24 fail] | 2000+-0 [24/24 fail] | 2000+-0 [24/24 fail]
+  simon  cm0_30k      zaid  2000+-0 [24/24 fail] | 2000+-0 [24/24 fail] | 2000+-0 [24/24 fail] | 2000+-0 [24/24 fail] | 2000+-0 [24/24 fail] | 2000+-0 [24/24 fail] | 2000+-0 [24/24 fail] | 2000+-0 [24/24 fail]
+  simon  chip 2 n=500   mlp adapt 17+-1 scratch 1946+-26 [16/24 fail]  ||  cnn adapt 21+-1 scratch 1795+-125 [13/24 fail]  ||  zaid adapt 37+-3 scratch 1958+-53 [19/24 fail]
+  simon  chip 2 n=1000  mlp adapt 17+-0 scratch 742+-81  ||  cnn adapt 21+-0 scratch 1244+-22 [2/24 fail]  ||  zaid adapt 34+-2 scratch 1036+-251 [1/24 fail]
+  simon  chip 2 n=2000  mlp adapt 18+-1 scratch 770+-21 [1/24 fail]  ||  cnn adapt 20+-1 scratch 390+-102  ||  zaid adapt 37+-1 scratch 562+-121
+  simon  chip 2 n=5000  mlp adapt 17+-1 scratch 35+-3  ||  cnn adapt 18+-0 scratch 86+-2  ||  zaid adapt 34+-0 scratch 99+-2
+  simon  chip 3 n=500   mlp adapt 25+-2 scratch 2000+-0 [24/24 fail]  ||  cnn adapt 40+-2 scratch 2000+-0 [23/24 fail]  ||  zaid adapt 80+-1 scratch 2000+-0 [24/24 fail]
+  simon  chip 3 n=1000  mlp adapt 25+-2 scratch 996+-135  ||  cnn adapt 38+-2 scratch 1784+-18 [11/24 fail]  ||  zaid adapt 73+-3 scratch 1632+-243 [10/24 fail]
+  simon  chip 3 n=2000  mlp adapt 22+-2 scratch 1613+-56 [9/24 fail]  ||  cnn adapt 32+-2 scratch 292+-17  ||  zaid adapt 57+-4 scratch 946+-255
+  simon  chip 3 n=5000  mlp adapt 16+-1 scratch 23+-1  ||  cnn adapt 20+-3 scratch 74+-9  ||  zaid adapt 50+-0 scratch 114+-15
+
+=== attribution: correlation of mean |grad| map with |CPA corr| (per head, mean over heads) ===
+  speck  mlp   corr=0.69 (min 0.63)  |peak offset| per head=[0, 0, 5, 0, 2, 0, 5, 0]
+  speck  cnn   corr=0.78 (min 0.73)  |peak offset| per head=[6, 0, 6, 0, 6, 0, 6, 4]
+  speck  zaid  corr=0.75 (min 0.71)  |peak offset| per head=[1, 1, 1, 0, 1, 0, 0, 1]
+  simon  mlp   corr=0.60 (min 0.54)  |peak offset| per head=[0, 6, 0, 10, 3, 6, 0, 6]
+  simon  cnn   corr=0.73 (min 0.67)  |peak offset| per head=[0, 6, 0, 10, 3, 6, 0, 6]
+  simon  zaid  corr=0.66 (min 0.59)  |peak offset| per head=[1, 7, 0, 10, 4, 6, 1, 7]

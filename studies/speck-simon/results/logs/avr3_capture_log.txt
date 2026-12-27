@@ -1,0 +1,52 @@
+scope: CWNano samples = 1000 clk = 7500000.0 adc_clk = 7500000.0
+2000/30000  42 traces/s  rejects=0
+4000/30000  42 traces/s  rejects=0
+6000/30000  42 traces/s  rejects=0
+8000/30000  42 traces/s  rejects=0
+10000/30000  42 traces/s  rejects=0
+12000/30000  42 traces/s  rejects=0
+14000/30000  42 traces/s  rejects=0
+16000/30000  42 traces/s  rejects=0
+18000/30000  42 traces/s  rejects=0
+20000/30000  42 traces/s  rejects=0
+22000/30000  42 traces/s  rejects=0
+24000/30000  42 traces/s  rejects=0
+26000/30000  42 traces/s  rejects=0
+28000/30000  42 traces/s  rejects=0
+30000/30000  42 traces/s  rejects=0
+captured (30000, 1000), rejects=0, mean=0.2855 std=0.1452, min=-0.219 max=0.496, trig_count=n/a
+saved speck_avr3_profile.npz
+scope: CWNano samples = 1000 clk = 7500000.0 adc_clk = 7500000.0
+2000/10000  116 traces/s  rejects=0
+4000/10000  114 traces/s  rejects=0
+6000/10000  114 traces/s  rejects=0
+8000/10000  113 traces/s  rejects=0
+10000/10000  114 traces/s  rejects=0
+captured (10000, 1000), rejects=0, mean=0.2858 std=0.1449, min=-0.207 max=0.496, trig_count=n/a
+saved speck_avr3_attack.npz
+scope: CWNano samples = 1000 clk = 7500000.0 adc_clk = 7500000.0
+2000/30000  40 traces/s  rejects=0
+4000/30000  41 traces/s  rejects=0
+6000/30000  41 traces/s  rejects=0
+8000/30000  41 traces/s  rejects=0
+10000/30000  41 traces/s  rejects=0
+12000/30000  41 traces/s  rejects=0
+14000/30000  41 traces/s  rejects=0
+16000/30000  41 traces/s  rejects=0
+18000/30000  41 traces/s  rejects=0
+20000/30000  41 traces/s  rejects=0
+22000/30000  41 traces/s  rejects=0
+24000/30000  41 traces/s  rejects=0
+26000/30000  41 traces/s  rejects=0
+28000/30000  41 traces/s  rejects=0
+30000/30000  41 traces/s  rejects=0
+captured (30000, 1000), rejects=0, mean=0.2894 std=0.1471, min=-0.191 max=0.496, trig_count=n/a
+saved simon_avr3_profile.npz
+scope: CWNano samples = 1000 clk = 7500000.0 adc_clk = 7500000.0
+2000/10000  109 traces/s  rejects=0
+4000/10000  107 traces/s  rejects=0
+6000/10000  109 traces/s  rejects=0
+8000/10000  109 traces/s  rejects=0
+10000/10000  110 traces/s  rejects=0
+captured (10000, 1000), rejects=0, mean=0.2895 std=0.1473, min=-0.188 max=0.496, trig_count=n/a
+saved simon_avr3_attack.npz

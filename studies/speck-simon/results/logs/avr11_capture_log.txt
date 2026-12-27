@@ -1,0 +1,32 @@
+scope: CWNano samples = 1000 clk = 7500000.0 adc_clk = 7500000.0
+2000/10000  43 traces/s  rejects=0
+4000/10000  43 traces/s  rejects=0
+6000/10000  43 traces/s  rejects=0
+8000/10000  43 traces/s  rejects=0
+10000/10000  43 traces/s  rejects=0
+captured (10000, 1000), rejects=0, mean=0.2210 std=0.1719, min=-0.332 max=0.496, trig_count=n/a
+saved speck_avr11_profile.npz
+scope: CWNano samples = 1000 clk = 7500000.0 adc_clk = 7500000.0
+2000/10000  119 traces/s  rejects=0
+4000/10000  119 traces/s  rejects=0
+6000/10000  119 traces/s  rejects=0
+8000/10000  120 traces/s  rejects=0
+10000/10000  120 traces/s  rejects=0
+captured (10000, 1000), rejects=0, mean=0.2211 std=0.1721, min=-0.332 max=0.496, trig_count=n/a
+saved speck_avr11_attack.npz
+scope: CWNano samples = 1000 clk = 7500000.0 adc_clk = 7500000.0
+2000/10000  42 traces/s  rejects=0
+4000/10000  43 traces/s  rejects=0
+6000/10000  43 traces/s  rejects=0
+8000/10000  43 traces/s  rejects=0
+10000/10000  43 traces/s  rejects=0
+captured (10000, 1000), rejects=0, mean=0.2286 std=0.1760, min=-0.332 max=0.496, trig_count=n/a
+saved simon_avr11_profile.npz
+scope: CWNano samples = 1000 clk = 7500000.0 adc_clk = 7500000.0
+2000/10000  114 traces/s  rejects=0
+4000/10000  114 traces/s  rejects=0
+6000/10000  114 traces/s  rejects=0
+8000/10000  113 traces/s  rejects=0
+10000/10000  113 traces/s  rejects=0
+captured (10000, 1000), rejects=0, mean=0.2285 std=0.1760, min=-0.332 max=0.496, trig_count=n/a
+saved simon_avr11_attack.npz
